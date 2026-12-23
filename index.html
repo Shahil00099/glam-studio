@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Glam Studio</title>
+<style>
+:root{--blush:#f7d9d6;--cream:#fff8f3;--rose:#b76e79;--rose-d:#8e4c58;--gold:#e8b8a2;--ink:#4a2f35}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:"Avenir Next",Nunito,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--cream);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:1px solid var(--gold);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px;white-space:nowrap;transition:transform .08s,background .2s}
+button:active{transform:scale(.95)}
+button.on{background:linear-gradient(135deg,#c98591,#a9606d);color:#fff;border-color:transparent}
+button.primary{background:linear-gradient(135deg,#d99a8f,#a9606d);color:#fff;border:0;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(90deg,#fde7e2,#fff1e8);border-bottom:1px solid var(--gold)}
+.logo{font-family:"Playfair Display",Didot,Georgia,serif;font-style:italic;font-size:21px;color:var(--rose-d);margin-right:auto;cursor:pointer;white-space:nowrap}
+#coins{font-weight:700;font-size:14px;white-space:nowrap}
+header button{padding:5px 10px}
+main{flex:1;display:flex;min-height:0}
+#left{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#request{display:none;margin:6px 8px 0;background:#fff;border:1px solid var(--gold);border-radius:14px;padding:6px 10px;font-size:12px}
+#request b{color:var(--rose-d)}
+#reqList{display:flex;gap:5px;overflow-x:auto;margin-top:4px;scrollbar-width:none}
+#reqList span{white-space:nowrap;padding:2px 8px;border-radius:99px;background:var(--cream);border:1px solid var(--blush);cursor:pointer}
+#reqList span.done{background:#e4f3e4;border-color:#b9dcb9}
+#stage{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
+#wrap{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px #b76e7940,0 0 0 4px #fff,0 0 0 6px var(--gold)}
+#wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#fx{touch-action:none}
+#wrap.paint #fx{cursor:none}
+#toolbar{display:flex;gap:6px;justify-content:safe center;overflow-x:auto;padding:4px 8px 6px;scrollbar-width:none}
+#panel{display:flex;flex-direction:column;background:#fff;border-left:1px solid var(--gold);width:340px;min-height:0}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;background:#fdebe6}
+#tabs button{padding:8px 2px}
+#scroll{flex:1;overflow-y:auto;padding:10px}
+#products{display:flex;flex-wrap:wrap;gap:6px}
+#products button.used::after{content:" •";color:var(--rose)}
+#products button.on.used::after{color:#fff}
+#info{margin-top:10px}
+#pname{font-weight:800;color:var(--rose-d);font-size:15px}
+#tip{font-size:12px;opacity:.8;margin-top:2px;min-height:16px}
+#shades{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0;padding:3px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--gold);padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--rose-d);transform:scale(1.08)}
+.sw.on{background:var(--c)}
+#finish{display:flex;gap:6px;margin-bottom:8px}
+.slider{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px}
+.slider span{width:52px}
+input[type=range]{flex:1;accent-color:var(--rose);min-width:0}
+.overlay{position:fixed;inset:0;background:#4a2f3570;display:none;align-items:center;justify-content:center;z-index:10;padding:14px;backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.card{background:var(--cream);border-radius:24px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 20px 60px #0004;border:2px solid var(--gold)}
+.card h1{font-family:"Playfair Display",Didot,Georgia,serif;font-style:italic;color:var(--rose-d);font-size:38px}
+.card h2{font-family:"Playfair Display",Didot,Georgia,serif;color:var(--rose-d)}
+.card p{font-size:14px;margin:8px 0}
+.choices{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.choices button{padding:12px 16px;font-size:15px;white-space:normal}
+.choices small{display:block;opacity:.75;font-size:12px;font-weight:400}
+#stars{font-size:42px;letter-spacing:4px;color:#e8a94f;margin:6px 0}
+#breakdown{font-size:13px;text-align:left;margin:8px 0}
+#breakdown div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--blush);padding:3px 0}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:20;width:100%;height:100%}
+#toast{position:fixed;left:50%;top:42%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:7px 14px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:15;white-space:nowrap}
+@media (max-width:760px),(orientation:portrait){
+  main{flex-direction:column}
+  #panel{width:100%;border-left:0;border-top:1px solid var(--gold);flex:none}
+  #scroll{flex:none;padding:6px 8px 8px;overflow:visible}
+  #panel #tabs{order:3;padding:5px 8px calc(5px + env(safe-area-inset-bottom))}
+  #tabs button{padding:6px 2px}
+  #products{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #info{margin-top:5px}
+  #pname{display:none}
+  #tip{font-size:11px}
+  #shades{flex-wrap:nowrap;overflow-x:auto;margin:5px 0}
+  .sw{flex:none;width:28px;height:28px}
+  #finish{margin-bottom:3px}#finish button{padding:4px 10px}
+  #sliders{display:flex;gap:10px}.slider{flex:1;margin:0}.slider span{width:auto}
+  .logo{font-size:18px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  header{padding:3px 8px}#scroll{overflow-y:auto}#toolbar button{padding:4px 9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo" id="home" title="Main menu">✿ Glam Studio</div>
+    <div id="coins">🪙 0</div>
+    <button id="mirrorBtn" class="on" title="Paint both sides of the face at once">Mirror</button>
+    <button id="guideBtn" class="on" title="Show where each product goes">Guides</button>
+    <button id="soundBtn" title="Sound on/off">🔊</button>
+  </header>
+  <main>
+    <div id="left">
+      <div id="request"><b id="clientName"></b> <span id="clientSay"></span><div id="reqList"></div></div>
+      <div id="stage"><div id="wrap"><canvas id="art"></canvas><canvas id="fx"></canvas></div></div>
+      <div id="toolbar">
+        <button id="undoBtn">↶ Undo</button>
+        <button id="eraseBtn" title="Micellar water: wipe by dragging">💧 Eraser</button>
+        <button id="scopeBtn" style="display:none">Wipes: this step</button>
+        <button id="clearBtn" title="Remove only the selected product">Clear step</button>
+        <button id="compareBtn">◐ Before/After</button>
+        <button id="resetBtn">↺ Reset</button>
+        <button id="saveBtn">⬇ Save Look</button>
+        <button id="finishBtn" class="primary" style="display:none">✓ Finish</button>
+      </div>
+    </div>
+    <div id="panel">
+      <div id="tabs"></div>
+      <div id="scroll">
+        <div id="products"></div>
+        <div id="info">
+          <div id="pname"></div><div id="tip"></div>
+          <div id="shades"></div>
+          <div id="finish"></div>
+          <div id="sliders">
+            <label class="slider"><span>Size</span><input type="range" id="size" min="50" max="180" value="100"></label>
+            <label class="slider"><span>Intensity</span><input type="range" id="flow" min="20" max="100" value="65"></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="overlay show" id="menu"><div class="card">
+  <h1>Glam Studio</h1>
+  <p>Your vanity is lit and your brushes are clean.</p>
+  <div class="choices">
+    <button class="primary" id="freeBtn">Freeplay Mode<small>Any product, any look</small></button>
+    <button id="challengeBtn">Client Challenge Mode<small>Match the vibe, earn stars and coins</small></button>
+  </div>
+</div></div>
+<div class="overlay" id="clients"><div class="card"><h2>Who's in the chair?</h2><div class="choices" id="clientChoices"></div></div></div>
+<div class="overlay" id="result"><div class="card">
+  <h2 id="resTitle"></h2><div id="stars"></div><p id="resText"></p><div id="breakdown"></div>
+  <div class="choices">
+    <button class="primary" id="nextBtn">Next client</button>
+    <button id="keepBtn">Keep editing</button>
+    <button id="resSave">⬇ Save Look</button>
+  </div>
+</div></div>
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const W=600,H=750,TAU=Math.PI*2;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const mk=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const mix=(a,b,t)=>{const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),f=s=>Math.round((x>>s&255)*(1-t)+(y>>s&255)*t);return '#'+((1<<24)|(f(16)<<16)|(f(8)<<8)|f(0)).toString(16).slice(1)};
+function rng(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647}
+
+/* ---------- Products ---------- */
+const S=(...a)=>a.map(s=>{const [n,c]=s.split(':');return{n,c}});
+// op: layer opacity, blend: composite mode, r: brush radius, tool: cursor
+const P={};
+function prod(id,cat,name,tip,tool,o){P[id]=Object.assign({id,cat,name,tip,tool,r:22,op:.7,blend:'source-over',kind:'paint',shades:[]},o)}
+const skinShades=S('Porcelain:#f6dcc8','Ivory:#f0cdb0','Beige:#e2b592','Honey:#cf9a72','Caramel:#b07a52','Espresso:#7d4f34');
+prod('primer','face','Primer','Smooths pores and helps makeup grip.','sponge',{r:42,op:.35,shades:S('Clear:#fbe6dc')});
+prod('corrector','face','Color Corrector','Neutralizes redness (green) and dark circles (peach, lavender).','sponge',{r:17,op:.6,shades:S('Green:#b9d6a8','Peach:#f2a982','Lavender:#c9b3df')});
+prod('foundation','face','Foundation','Evens out skin tone. Pick your shade and finish.','sponge',{r:44,op:.82,shades:skinShades,finishes:['Matte','Dewy']});
+prod('concealer','face','Concealer','Brightens under-eyes and covers spots.','sponge',{r:17,op:.75,shades:S('Fair:#fbe5d2','Light:#f3d2b5','Medium:#e3b693','Tan:#c78f68','Deep:#96633f')});
+prod('contour','face','Contour','Cool-toned shadow under cheekbones, jaw and nose bridge.','angled',{r:18,op:.45,blend:'multiply',shades:S('Cool Taupe:#a8856f','Ash Brown:#8d6552','Deep Cocoa:#6b4436')});
+prod('blush','face','Cream / Powder Blush','Adds warmth to the apples of your cheeks.','fluffy',{r:30,op:.52,shades:S('Rose:#e0617a','Peach:#f58a6a','Berry:#b03a62','Terracotta:#c2603f')});
+prod('bronzer','face','Bronzer','Sun-kissed warmth on forehead and temples.','fluffy',{r:34,op:.45,blend:'multiply',shades:S('Sunlit:#d39a6c','Golden:#bd7c4a','Rich:#8f5533')});
+prod('highlighter','face','Highlighter','Glow for cheekbones, nose tip and Cupid’s bow.','fluffy',{r:13,op:.75,blend:'screen',sparkle:.5,shades:S('Champagne:#f6e0b5','Pearl:#f4eaf2','Rose Gold:#f3c0ae','Gold:#e9c06a')});
+prod('powder','face','Setting Powder','Locks the base with a soft-focus blur.','fluffy',{r:40,op:.3,shades:S('Translucent:#f6e3d3','Banana:#f5dc9e')});
+prod('spray','face','Setting Spray','Tap the face for a finishing mist.','spray',{kind:'spray'});
+
+prod('pencil','brows','Brow Pencil','Fills sparse hairs with precise strokes. Drag along the brow.','pencil',{r:8,op:.85,kind:'hair',shades:S('Blonde:#a8825a','Auburn:#8a4a34','Brunette:#5a3a2a','Soft Black:#2e2220')});
+prod('pomade','brows','Brow Pomade','Carves bold, defined arches.','angled',{r:8,op:.8,shades:P.pencil.shades});
+prod('browgel','brows','Brow Gel','Lifts and sets hairs in place.','spoolie',{r:12,kind:'level',shades:S('Clear:#ffffff','Tinted:#5a3a2a')});
+
+prod('eyeprimer','eyes','Eyeshadow Primer','Preps lids so shadow looks vivid and stays put.','doe',{r:11,op:.45,shades:S('Nude:#f1cdb4')});
+const shadowShades=S('Sand:#c99f85','Mocha:#96654f','Rose Taupe:#b0737a','Terracotta:#b8603e','Plum:#74395f','Chocolate:#5a342a','Smoky:#3d3540','Emerald:#2f6d58');
+prod('sh_trans','eyes','Transition Shade','Soft neutral in the crease to blend everything.','fluffy',{r:16,op:.55,shades:shadowShades});
+prod('sh_crease','eyes','Crease / Outer-V','Adds depth to the crease and outer corner.','fluffy',{r:11,op:.7,shades:shadowShades});
+prod('sh_lid','eyes','Lid Shimmer / Glitter','A pop of sparkle on the lid.','doe',{r:10,op:.8,sparkle:1,shades:S('Champagne:#e9c9a0','Rose Gold:#dc9a8c','Gold:#d4a23f','Silver:#c5c7d3','Violet:#a57fc4','Teal:#4fa6a3')});
+prod('sh_inner','eyes','Inner Corner Highlight','Brightens and opens the eye.','doe',{r:6,op:.9,blend:'screen',sparkle:.6,shades:S('Pearl:#fff1e6','Champagne:#f8dfae','Pink Ice:#f8cfe0')});
+const linerShades=S('Black:#17100f','Brown:#4a2c22','Plum:#4b2148','Navy:#1f2a57');
+prod('gel','eyes','Gel Liner','Creamy, smudgeable line along the upper lashes.','fine',{r:3.6,op:.92,shades:linerShades});
+prod('wing','eyes','Liquid Winged Liner','Sharp flick from the outer corner.','fine',{r:2.8,op:.97,shades:linerShades});
+prod('kajal','eyes','Tightline / Kajal','Defines the lower waterline.','pencil',{r:2.8,op:.85,shades:S('Black:#17100f','Brown:#4a2c22','Nude:#eec2aa','White:#f8f4f0')});
+prod('mascara','eyes','Mascara','Lengthens and volumizes lashes. Brush over the eyes.','spoolie',{r:18,kind:'level',shades:S('Black:#140d0d','Brown:#4a2c22','Blue:#1f2f6b')});
+prod('lashes','eyes','False Lashes','Tap an eye to apply. Tap again to remove.','tweezer',{kind:'lash',shades:S('Natural Wispy:#2b1b18','Cat-Eye:#1d1212','Dramatic Volume:#0d0808')});
+
+prod('balm','lips','Lip Scrub / Balm','Smooths flakes and hydrates.','doe',{r:14,op:.3,shades:S('Honey Balm:#ffd9c2','Sugar Scrub:#f6b9bd')});
+const lipShades=S('Nude Rose:#bd7771','Mauve:#a45a72','Coral:#e4614f','Classic Red:#bd1f32','Berry:#8e234e','Wine:#64182e','Cocoa:#84473a');
+prod('liner','lips','Lip Liner','Shapes the edge and defines the Cupid’s bow.','pencil',{r:3.4,op:.9,shades:lipShades});
+prod('lipstick','lips','Lipstick','Full color in matte, satin or velvet.','bullet',{r:13,op:.88,shades:lipShades,finishes:['Matte','Satin','Velvet']});
+prod('gloss','lips','Lip Gloss / Lip Oil','High-shine glass finish.','doe',{r:14,op:.9,shades:S('Clear:#ffe9e4','Peach:#ffab8c','Pink:#ff86ad','Cherry Oil:#d8324f')});
+const CATS=[['face','Prep & Base'],['brows','Brows'],['eyes','Eyes'],['lips','Lips']];
+
+/* ---------- Geometry (left side = viewer's left; mirrored by x -> 600-x) ---------- */
+function path(d){return new Path2D(d)}
+const facePath=path('M300 112 C390 112 455 172 458 280 C462 335 458 372 450 420 C438 500 390 560 345 594 C325 610 275 610 255 594 C210 560 162 500 150 420 C142 372 138 335 142 280 C145 172 210 112 300 112Z');
+const eyeL=path('M196 339 C210 318 232 312 250 317 C261 321 267 330 271 340 C255 353 238 357 224 355 C212 353 202 348 196 339Z');
+const lipsPath=path('M243 493 C262 484 276 468 290 470 C295 471 298 476 300 477 C302 476 305 471 310 470 C324 468 338 484 357 493 C340 512 322 525 300 525 C278 525 260 512 243 493Z');
+const upperLip=path('M243 493 C262 484 276 468 290 470 C295 471 298 476 300 477 C302 476 305 471 310 470 C324 468 338 484 357 493 C335 490 316 494 300 495 C284 494 265 490 243 493Z');
+const lipEdge=path('M243 493 C262 484 276 468 290 470 C295 471 298 476 300 477 C302 476 305 471 310 470 C324 468 338 484 357 493 C340 512 322 525 300 525 C278 525 260 512 243 493Z');
+const browL=path('M186 298 C204 279 228 273 248 276 C260 278 270 283 276 289 C274 295 270 297 264 296 C245 289 220 288 186 298Z');
+const mirrorPath=p=>{const q=new Path2D();q.addPath(p,new DOMMatrix([-1,0,0,1,W,0]));return q};
+const both=p=>{const q=new Path2D(p);q.addPath(mirrorPath(p));return q};
+const ell=(x,y,rx,ry,rot=0)=>({x,y,rx,ry,rot});
+const sym=z=>[z,ell(W-z.x,z.y,z.rx,z.ry,-z.rot)];
+const ZONES={
+ primer:[ell(300,350,135,215)],foundation:[ell(300,350,145,230)],
+ corrector:[...sym(ell(234,368,36,13)),...sym(ell(281,425,13,18))],
+ concealer:[...sym(ell(236,371,36,16)),ell(378,462,14,14),ell(216,520,14,14),ell(330,215,14,14)],
+ contour:[...sym(ell(190,455,46,15,.55)),...sym(ell(213,544,54,14,.65)),...sym(ell(284,385,7,42))],
+ blush:sym(ell(205,412,40,28,-.3)),
+ bronzer:[...sym(ell(177,262,24,56,.35)),ell(300,170,92,28)],
+ highlighter:[...sym(ell(192,383,40,13,-.3)),ell(300,398,9,32),ell(300,463,17,8)],
+ powder:[ell(300,215,85,48),...sym(ell(236,374,36,17)),ell(300,560,42,24),ell(300,405,24,40)],
+ spray:[ell(300,355,155,240)],
+ pencil:sym(ell(231,287,50,16,-.05)),pomade:sym(ell(231,287,50,16,-.05)),browgel:sym(ell(231,287,52,19,-.05)),
+ eyeprimer:sym(ell(233,315,42,19)),sh_trans:sym(ell(230,305,46,14,-.06)),sh_crease:sym(ell(212,314,29,14,.35)),
+ sh_lid:sym(ell(236,319,31,12)),sh_inner:sym(ell(272,337,10,11)),
+ gel:sym(ell(233,325,40,11,.02)),wing:sym(ell(188,332,23,9,.45)),kajal:sym(ell(233,351,35,7)),
+ mascara:sym(ell(231,329,46,27)),lashes:sym(ell(231,326,48,27)),
+ balm:[ell(300,497,54,27)],liner:[ell(300,497,60,32)],lipstick:[ell(300,497,54,27)],gloss:[ell(300,497,54,27)]
+};
+function zonePath(id){const q=new Path2D();for(const z of ZONES[id]){const e=new Path2D();e.ellipse(z.x,z.y,z.rx,z.ry,z.rot,0,TAU);q.addPath(e)}return q}
+function inZone(id,x,y,pad=1){return ZONES[id].some(z=>{const dx=x-z.x,dy=y-z.y,c=Math.cos(z.rot),s=Math.sin(z.rot),a=(dx*c+dy*s)/(z.rx*pad),b=(-dx*s+dy*c)/(z.ry*pad);return a*a+b*b<=1})}
+const region=list=>{const q=new Path2D();for(const e of list){const p=new Path2D();p.ellipse(e.x,e.y,e.rx,e.ry,e.rot,0,TAU);q.addPath(p)}return q};
+const browClip=region(sym(ell(231,287,54,18,-.05)));
+const lidClip=region(sym(ell(228,316,58,33)));
+const CLIP={
+ pencil:browClip,pomade:both(browL),
+ eyeprimer:lidClip,sh_trans:lidClip,sh_crease:lidClip,sh_lid:lidClip,sh_inner:region(sym(ell(270,336,17,17))),
+ gel:region(sym(ell(232,327,46,20))),wing:region(sym(ell(198,330,45,22))),kajal:region(sym(ell(233,353,40,9))),
+ balm:lipsPath,lipstick:lipsPath,gloss:lipsPath,liner:region([ell(300,497,66,36)])
+};
+for(const id of ['primer','corrector','foundation','concealer','contour','blush','bronzer','highlighter','powder'])CLIP[id]=facePath;
+
+/* ---------- State ---------- */
+const CLIENT_SKINS=[{skin:'#eec3a4',hair:'#4a2a22',iris:'#6b8f62',top:'#c98591'},{skin:'#d9a57c',hair:'#241716',iris:'#6a4128',top:'#7d8fb3'},{skin:'#f3d0ba',hair:'#a55b35',iris:'#5585a8',top:'#8fae99'},{skin:'#a8714d',hair:'#1b1210',iris:'#4a2b1a',top:'#e0a85f'}];
+let look=CLIENT_SKINS[0];
+let layers={},meta={},state={mascara:[0,0],browgel:[0,0],lashes:[-1,-1],spray:0},history=[];
+let cur='foundation',cat='face',shadeIdx={},finishSel={foundation:'Matte',lipstick:'Satin'};
+let erasing=false,eraseAll=false,mirror=true,guides=true,soundOn=true,compare=false,split=.5,mode='free',client=null,coins=+store.get('glamCoins',0)||0;
+for(const id in P)shadeIdx[id]=0;
+shadeIdx.foundation=1;shadeIdx.concealer=0;shadeIdx.corrector=0;shadeIdx.pencil=shadeIdx.pomade=2;
+let dirty=true;
+const layer=id=>layers[id]||(layers[id]=mk());
+
+/* ---------- Base face art ---------- */
+const bg=mk(),backHair=mk(),skin=mk(),frontHair=mk();
+function buildBase(){
+  let g=bg.getContext('2d'),r=rng(7);
+  let lg=g.createLinearGradient(0,0,0,H);lg.addColorStop(0,'#fbe3df');lg.addColorStop(1,'#f3c9c4');
+  g.fillStyle=lg;g.fillRect(0,0,W,H);
+  // vanity mirror with bulbs
+  g.fillStyle='#fff6f0';g.strokeStyle='#d9a08c';g.lineWidth=10;g.beginPath();g.roundRect(28,28,544,760,[272,272,20,20]);g.fill();g.stroke();
+  const bulbs=[];for(let a=0;a<=8;a++){const t=Math.PI+a/8*Math.PI;bulbs.push([300+272*Math.cos(t),300+272*Math.sin(t)])}
+  for(let y=390;y<750;y+=92)bulbs.push([28,y],[572,y]);
+  for(const [x,y] of bulbs){const rg=g.createRadialGradient(x,y,2,x,y,30);rg.addColorStop(0,'#fffef5');rg.addColorStop(.35,'#fff0c4');rg.addColorStop(1,'#ffe7a800');g.fillStyle=rg;g.beginPath();g.arc(x,y,30,0,TAU);g.fill();g.fillStyle='#fffdf0';g.beginPath();g.arc(x,y,9,0,TAU);g.fill()}
+  // back hair
+  g=backHair.getContext('2d');g.clearRect(0,0,W,H);
+  lg=g.createLinearGradient(100,80,500,700);lg.addColorStop(0,mix(look.hair,'#ffffff',.12));lg.addColorStop(.5,look.hair);lg.addColorStop(1,mix(look.hair,'#000000',.3));
+  g.fillStyle=lg;g.fill(path('M300 58 C160 58 96 160 100 310 C104 430 62 520 84 620 C96 680 140 720 200 712 C240 695 270 650 262 600 L338 600 C330 650 360 695 400 712 C460 720 504 680 516 620 C538 520 496 430 500 310 C504 160 440 58 300 58Z'));
+  // neck, shoulders, ears, face
+  g=skin.getContext('2d');g.clearRect(0,0,W,H);
+  const sk=look.skin,dk=mix(sk,'#7a3b30',.28);
+  g.fillStyle=mix(sk,'#7a3b30',.1);g.fill(path('M242 540 L242 648 C225 685 150 690 100 725 L90 750 L510 750 L500 725 C450 690 375 685 358 648 L358 540Z'));
+  let ng=g.createLinearGradient(0,575,0,665);ng.addColorStop(0,rgba(dk,.75));ng.addColorStop(1,rgba(dk,0));g.fillStyle=ng;g.fillRect(242,575,116,90);
+  g.fillStyle=look.top;g.fill(path('M80 750 C100 705 160 688 215 675 C245 728 355 728 385 675 C440 688 500 705 520 750Z'));
+  for(const s of[0,1]){g.save();if(s){g.translate(W,0);g.scale(-1,1)}
+    g.fillStyle=mix(sk,'#b0504a',.15);g.beginPath();g.ellipse(143,370,22,38,-.12,0,TAU);g.fill();
+    g.strokeStyle=rgba(dk,.6);g.lineWidth=3;g.beginPath();g.ellipse(143,370,10,23,-.12,1,5);g.stroke();g.restore()}
+  g.fillStyle=sk;g.fill(facePath);
+  g.save();g.clip(facePath);
+  let rg=g.createRadialGradient(300,320,90,300,350,270);rg.addColorStop(0,rgba('#ffffff',.14));rg.addColorStop(.55,rgba(dk,0));rg.addColorStop(1,rgba(dk,.45));g.fillStyle=rg;g.fillRect(0,0,W,H);
+  const blot=(x,y,rx,ry,c,a)=>{g.save();g.translate(x,y);g.scale(1,ry/rx);const q=g.createRadialGradient(0,0,0,0,0,rx);q.addColorStop(0,rgba(c,a));q.addColorStop(1,rgba(c,0));g.fillStyle=q;g.beginPath();g.arc(0,0,rx,0,TAU);g.fill();g.restore()};
+  // imperfections to correct: dark circles, redness, spots, pores, uneven tone
+  for(const x of[234,366]){blot(x,369,40,15,'#6e4a7a',.4)}
+  for(const x of[280,320])blot(x,426,22,24,'#d8454a',.34);
+  blot(196,425,40,32,'#cf5a50',.16);blot(408,440,38,30,'#cf5a50',.16);
+  for(const [x,y,s] of[[378,462,5],[216,520,4],[330,215,4],[362,478,2.5]]){blot(x,y,s*3,s*3,'#c9474a',.5);blot(x,y,s,s,'#a8383c',.7)}
+  for(let i=0;i<650;i++){const x=170+r()*260,y=200+r()*350;g.fillStyle=rgba('#8a4a35',.05+r()*.12);g.beginPath();g.arc(x,y,.5+r()*1.1,0,TAU);g.fill()}
+  g.restore();
+  // front hair
+  g=frontHair.getContext('2d');g.clearRect(0,0,W,H);
+  lg=g.createLinearGradient(120,60,480,330);lg.addColorStop(0,mix(look.hair,'#ffffff',.1));lg.addColorStop(.5,look.hair);lg.addColorStop(1,mix(look.hair,'#000000',.22));
+  g.fillStyle=lg;
+  const left=path('M318 74 C205 62 122 130 118 260 C115 330 124 390 112 450 C142 420 148 340 154 285 C165 222 196 190 232 171 C270 152 312 128 318 74Z');
+  const right=path('M306 74 C420 58 484 140 484 260 C486 330 476 390 490 450 C458 420 452 340 446 285 C436 215 402 168 366 143 C340 124 314 108 306 74Z');
+  g.fill(left);g.fill(right);
+  g.lineWidth=1.4;g.lineCap='round';
+  for(const [p,d] of[[left,-1],[right,1]]){g.save();g.clip(p);for(let i=0;i<70;i++){const o=r()*190;g.strokeStyle=r()<.4?mix(look.hair,'#ffd9b0',.3)+'50':'#00000026';g.beginPath();g.moveTo(312,70+r()*25);g.bezierCurveTo(300+d*o*.7,80+o*.3,300+d*(o+30),180+r()*50,300+d*(130+r()*60),300+r()*140);g.stroke()}g.restore()}
+  // earrings
+  for(const x of[140,460]){g.strokeStyle='#d8a15e';g.lineWidth=4;g.beginPath();g.arc(x,418,12,0,TAU);g.stroke();g.strokeStyle='#ffe4b0';g.lineWidth=1.5;g.beginPath();g.arc(x,418,12,3.5,5);g.stroke()}
+}
+
+/* ---------- Feature drawing ---------- */
+const tmp=mk(),tg=tmp.getContext('2d');
+function drawLayer(g,id,opacity){const l=layers[id];if(!l)return;const p=P[id];g.save();g.globalAlpha=opacity??p.op;g.globalCompositeOperation=p.blend;g.drawImage(l,0,0,W,H);g.restore()}
+function drawLipLiner(g){
+  if(!layers.liner)return;tg.save();tg.clearRect(0,0,W,H);tg.drawImage(layers.liner,0,0);tg.globalCompositeOperation='destination-in';
+  tg.lineWidth=9;tg.lineJoin='round';tg.strokeStyle='#000';tg.stroke(lipEdge);tg.restore();
+  g.save();g.globalAlpha=P.liner.op;g.drawImage(tmp,0,0,W,H);g.restore()}
+function masked(g,maskId,alpha,blend,draw){ // draw effects only where a layer has paint
+  if(!layers[maskId])return;tg.save();tg.clearRect(0,0,W,H);draw(tg);tg.globalCompositeOperation='destination-in';tg.drawImage(layers[maskId],0,0);tg.restore();
+  g.save();g.globalAlpha=alpha;g.globalCompositeOperation=blend;g.drawImage(tmp,0,0,W,H);g.restore()}
+function spot(g,x,y,rx,ry,a,rot=0,c='#ffffff'){g.save();g.translate(x,y);g.rotate(rot);g.scale(1,ry/rx);const q=g.createRadialGradient(0,0,0,0,0,rx);q.addColorStop(0,rgba(c,a));q.addColorStop(1,rgba(c,0));g.fillStyle=q;g.beginPath();g.arc(0,0,rx,0,TAU);g.fill();g.restore()}
+const bez=(a,b,c,d,t)=>{const u=1-t;return[0,1].map(i=>u*u*u*a[i]+3*u*u*t*b[i]+3*u*t*t*c[i]+t*t*t*d[i])};
+function lidPoint(t){return t<.55?bez([196,339],[210,318],[232,312],[250,317],t/.55):bez([250,317],[261,321],[267,330],[271,340],(t-.55)/.45)}
+
+function brows(g,side,before){
+  const lift=before?0:state.browgel[side];
+  if(!before){drawLayer(g,'pomade')}
+  const r=rng(31),hair=mix(look.hair,'#8a6650',.25);
+  g.save();if(side){g.translate(W,0);g.scale(-1,1)}g.lineCap='round';
+  for(let i=0;i<85;i++){const t=(i+r())/85,x=188+t*86,arch=Math.sin(Math.min(t*1.35,1)*Math.PI*.62)*15,y=295-arch+(t>.74?(t-.74)*32:0)+(r()-.5)*8;
+    const inner=t>.72,ang=(inner?-1.15:-.35+t*-.2)-lift*(inner?.3:.35)+(t<.35?.55:0),len=8+r()*5+lift*2.5;
+    g.strokeStyle=rgba(hair,.45+lift*.25);g.lineWidth=.9+r()*.6;g.beginPath();g.moveTo(x,y+2);g.quadraticCurveTo(x-Math.cos(ang)*len*.5,y+Math.sin(ang)*len*.6,x-Math.cos(ang)*len,y+Math.sin(ang)*len*.7+2);g.stroke()}
+  if(lift>.05){const c=P.browgel.shades[meta.browgel?.shade||0].c;g.strokeStyle=rgba(c,lift*(meta.browgel?.shade?.22:.3));g.lineWidth=1.5;g.beginPath();g.moveTo(194,291);g.quadraticCurveTo(225,272,262,283);g.stroke()}
+  g.restore();
+}
+function lashSet(g,side,before){
+  const m=before?0:state.mascara[side],style=before?-1:state.lashes[side];
+  const col=m>0?P.mascara.shades[meta.mascara?.shade||0].c:'#3a2420';
+  g.save();if(side){g.translate(W,0);g.scale(-1,1)}g.lineCap='round';
+  const lash=(t,len,w,color,curl=1,jit=0)=>{const [x,y]=lidPoint(t),dx=(t-.62)*1.5+jit,ex=x+dx*len*-1*-1,ey=y-len*(.75-Math.abs(dx)*.3);
+    const tx=x+(t-.65)*len*1.5+jit*len,ty=y-len*(.8-Math.abs(t-.6)*.7)*curl;
+    g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+(tx-x)*.55,y-1,tx,ty);g.stroke()};
+  const r=rng(5);
+  for(let i=0;i<22;i++){const t=.03+i/23;lash(t,8+Math.sin(t*3)*3+m*8,.9+m*1.5,col,1+m*.15,(r()-.5)*.1)}
+  if(m>.2)for(let i=0;i<14;i++){const t=(i+r())/14;lash(t*.9+.04,9+m*7,m*1.1,col,1,(r()-.5)*.25)}
+  // lower lashes
+  g.strokeStyle=rgba(col,.45+m*.4);g.lineWidth=.8+m*.7;
+  for(let i=0;i<9;i++){const t=i/10+.08,[x,y]=bez([196,339],[212,354],[240,360],[271,340],t);g.beginPath();g.moveTo(x,y);g.lineTo(x+(t-.6)*6,y+4+m*4);g.stroke()}
+  if(style>=0){const c=P.lashes.shades[style].c;
+    if(style===0)for(let i=0;i<20;i++){const t=.05+i*.047;lash(t,(i%3?11:18)+m*3,1.1,c,1.1)}
+    if(style===1)for(let i=0;i<24;i++){const t=.03+i*.04;lash(t,9+Math.pow(1-t,2)*21+m*3,1.6,c,.95,-(1-t)*.12)}
+    if(style===2)for(let i=0;i<38;i++){const t=.03+i*.025;lash(t,16+Math.sin(t*3.1)*7+(i%2)*3+m*3,1.7,c,1.15,(r()-.5)*.18)}}
+  g.restore();
+}
+function eyes(g,before){
+  for(const side of[0,1]){
+    const eye=side?mirrorPath(eyeL):eyeL,cx=side?367:233;
+    g.save();g.clip(eye);
+    g.fillStyle='#fbf5f2';g.fillRect(cx-50,300,100,70);
+    let q=g.createRadialGradient(cx,335,3,cx,335,20);q.addColorStop(0,mix(look.iris,'#ffffff',.35));q.addColorStop(.6,look.iris);q.addColorStop(1,mix(look.iris,'#000000',.55));
+    g.fillStyle=q;g.beginPath();g.arc(cx,334,19,0,TAU);g.fill();
+    g.strokeStyle='#ffffff30';g.lineWidth=1;for(let a=0;a<TAU;a+=.3){g.beginPath();g.moveTo(cx+Math.cos(a)*10,334+Math.sin(a)*10);g.lineTo(cx+Math.cos(a)*16,334+Math.sin(a)*16);g.stroke()}
+    g.fillStyle='#140b09';g.beginPath();g.arc(cx,334,8.5,0,TAU);g.fill();
+    let sg=g.createLinearGradient(0,313,0,334);sg.addColorStop(0,'#3a151070');sg.addColorStop(1,'#3a151000');g.fillStyle=sg;g.fillRect(cx-50,310,100,26);
+    g.fillStyle='#fff';g.beginPath();g.arc(cx-6,327,4.6,0,TAU);g.fill();g.beginPath();g.arc(cx+7,340,2,0,TAU);g.fill();
+    g.restore();
+  }
+  g.save();g.lineCap='round';
+  for(const side of[0,1]){g.save();if(side){g.translate(W,0);g.scale(-1,1)}
+    g.strokeStyle=rgba(mix(look.skin,'#5a241c',.55),.55);g.lineWidth=1.8;g.beginPath();g.moveTo(199,324);g.bezierCurveTo(215,303,250,301,268,324);g.stroke(); // crease
+    g.strokeStyle=rgba(mix(look.skin,'#5a241c',.45),.7);g.lineWidth=2;g.beginPath();g.moveTo(198,341);g.bezierCurveTo(212,354,245,361,271,340);g.stroke();
+    g.strokeStyle='#4a2620';g.lineWidth=2.6;g.beginPath();g.moveTo(195,340);g.bezierCurveTo(210,318,232,312,250,317);g.bezierCurveTo(261,321,267,330,272,341);g.stroke();
+    g.restore()}
+  g.restore();
+  if(!before)for(const id of['kajal','gel','wing'])drawLayer(g,id);
+  lashSet(g,0,before);lashSet(g,1,before);
+}
+function lips(g,before){
+  const base=mix(look.skin,'#b4475a',.45);
+  g.fillStyle=base;g.fill(lipsPath);
+  g.save();g.clip(lipsPath);g.fillStyle=rgba('#6a2030',.18);g.fill(upperLip);spot(g,300,510,30,10,.28);
+  const dry=before||!layers.balm;
+  g.strokeStyle='#7a2a3a30';g.lineWidth=1;const r=rng(12);
+  for(let i=0;i<34;i++){const x=252+r()*96,y=478+r()*40;g.beginPath();g.moveTo(x,y);g.lineTo(x+(x-300)*.04,y+5+r()*7);g.stroke()}
+  if(dry){g.fillStyle='#ffe9e055';for(let i=0;i<22;i++){g.fillRect(262+r()*76,482+r()*36,2+r()*3,1.3)}}
+  g.restore();
+  if(!before){
+    drawLayer(g,'balm');
+    const fin=meta.lipstick?.finish||'Satin';
+    drawLayer(g,'lipstick');
+    masked(g,'lipstick',fin==='Matte'?.18:fin==='Velvet'?.3:.28,'multiply',t=>{t.fillStyle='#8a3040';t.fill(upperLip)});
+    if(fin==='Satin')masked(g,'lipstick',.75,'screen',t=>{spot(t,290,509,24,7,.6);spot(t,286,480,12,4,.35);spot(t,318,508,10,5,.4)});
+    if(fin==='Velvet')masked(g,'lipstick',.7,'screen',t=>{spot(t,300,508,44,13,.3,0,'#ff9aa8');spot(t,300,483,34,8,.2,0,'#ff9aa8')});
+    drawLipLiner(g);
+    drawLayer(g,'gloss',.34);
+    masked(g,'gloss',1,'source-over',t=>{spot(t,283,511,19,6,.95,.08);spot(t,321,509,9,4.5,.95,-.2);spot(t,289,478,11,3,.85,-.35);spot(t,314,479,8,2.5,.7,.35);spot(t,300,505,48,16,.2);
+      t.fillStyle='#fff';for(const [x,y] of[[272,508],[306,515],[332,501],[279,505]]){t.beginPath();t.arc(x,y,1.5,0,TAU);t.fill()}});
+  }
+  g.strokeStyle=rgba('#5c1f2c',.55);g.lineWidth=2.2;g.lineCap='round';g.beginPath();g.moveTo(243,493);g.bezierCurveTo(265,491,284,498,300,495);g.bezierCurveTo(316,498,335,491,357,493);g.stroke();
+}
+function nose(g){
+  const c=mix(look.skin,'#7a2f22',.5);g.lineCap='round';
+  for(const s of[0,1]){g.save();if(s){g.translate(W,0);g.scale(-1,1)}
+    spot(g,285,390,8,46,.16,0,c);
+    g.strokeStyle=rgba(c,.55);g.lineWidth=2.4;g.beginPath();g.moveTo(281,417);g.bezierCurveTo(270,424,272,441,286,439);g.stroke();
+    g.fillStyle=rgba(c,.7);g.beginPath();g.ellipse(288,437,5.5,2.6,.3,0,TAU);g.fill();g.restore()}
+  spot(g,300,441,19,7,.25,0,c);spot(g,300,423,9,8,.3);
+}
+function render(g,before){
+  g.drawImage(bg,0,0);g.drawImage(backHair,0,0);g.drawImage(skin,0,0);
+  if(!before){
+    drawLayer(g,'primer');drawLayer(g,'corrector');drawLayer(g,'foundation');
+    if(layers.foundation){ // keep face dimension above foundation
+      masked(g,'foundation',.3,'multiply',t=>{const q=t.createRadialGradient(300,330,90,300,350,260);q.addColorStop(0,'#ffffff00');q.addColorStop(1,mix(look.skin,'#7a3b30',.35));t.fillStyle=q;t.fillRect(0,0,W,H)});
+      if(meta.foundation?.finish==='Dewy')masked(g,'foundation',.55,'screen',t=>{for(const [x,y,a,b,o] of[[300,205,66,36,.55],[196,385,34,18,.7],[404,385,34,18,.7],[300,400,10,34,.7],[300,562,24,14,.5]])spot(t,x,y,a,b,o)})}
+    for(const id of['concealer','contour','bronzer','blush','highlighter','powder'])drawLayer(g,id);
+    if(state.spray){g.save();g.globalCompositeOperation='screen';for(const [x,y,a,b] of[[300,200,80,45],[196,388,42,22],[404,388,42,22],[300,421,12,12],[300,560,28,16]])spot(g,x,y,a,b,.28*state.spray);g.restore()}
+    drawLayer(g,'eyeprimer');
+    for(const id of['sh_trans','sh_crease','sh_lid','sh_inner'])drawLayer(g,id);
+  }
+  nose(g);lips(g,before);eyes(g,before);
+  brows(g,0,before);brows(g,1,before);
+  if(!before)drawLayer(g,'pencil');
+  g.drawImage(frontHair,0,0);
+}
+
+/* ---------- Canvas setup ---------- */
+const art=$('art'),fx=$('fx'),ag=art.getContext('2d'),fg=fx.getContext('2d'),wrap=$('wrap'),stage=$('stage');
+const SC=1.5;art.width=fx.width=W*SC;art.height=fx.height=H*SC;
+const after=mk(W*SC,H*SC),beforeC=mk(W*SC,H*SC);
+function fit(){const r=stage.getBoundingClientRect(),w=Math.max(60,Math.min(r.width-20,(r.height-18)*W/H));wrap.style.width=w+'px';wrap.style.height=w*H/W+'px'}
+new ResizeObserver(fit).observe(stage);
+function compose(){
+  const g=after.getContext('2d');g.setTransform(SC,0,0,SC,0,0);render(g,false);
+  if(compare){const b=beforeC.getContext('2d');b.setTransform(SC,0,0,SC,0,0);render(b,true)}
+  ag.drawImage(after,0,0);
+  if(compare){const x=split*W*SC;if(x>0)ag.drawImage(beforeC,0,0,x,H*SC,0,0,x,H*SC)}
+  dirty=false;
+}
+
+/* ---------- Audio ---------- */
+let ac,noiseBuf,lastSwish=0;
+function audio(){if(!soundOn)return null;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function noise(freq,dur,vol,type='bandpass'){const a=audio();if(!a)return;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=.8;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.3);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(a.destination);s.start(t,Math.random()*.4,dur)}
+function tone(freq,at,dur,vol,type='sine'){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur)}
+const snd={
+  swish(id){const n=performance.now();if(n-lastSwish<110)return;lastSwish=n;const soft=['sponge','fluffy'].includes(P[id].tool);noise(soft?1400:3800,.14,soft?.07:.035)},
+  snap(){noise(3000,.035,.12,'highpass');tone(900,0,.05,.05,'square')},
+  chime(){[1319,1661,1976,2637].forEach((f,i)=>tone(f,i*.07,.5,.05))},
+  spray(){noise(5500,.45,.14,'highpass')},
+  fanfare(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.55,.09,'triangle'))}
+};
+
+/* ---------- History ---------- */
+const copy=c=>{if(!c)return null;const n=mk();n.getContext('2d').drawImage(c,0,0);return n};
+let action=null;
+function begin(){action={layers:{},meta:JSON.stringify(meta),state:JSON.stringify(state)}}
+function touch(id){if(!(id in action.layers))action.layers[id]=copy(layers[id])}
+function commit(){if(!action)return;history.push(action);if(history.length>30)history.shift();action=null;updateUI()}
+function undo(){const h=history.pop();if(!h){toast('Nothing to undo');return}for(const id in h.layers){if(h.layers[id])layers[id]=h.layers[id];else delete layers[id]}meta=JSON.parse(h.meta);state=JSON.parse(h.state);dirty=true;snd.snap();updateUI()}
+function hasPaint(id){const l=layers[id];if(!l)return false;const d=l.getContext('2d').getImageData(0,0,W,H).data;for(let i=3;i<d.length;i+=16)if(d[i]>12)return true;return false}
+function prune(ids){for(const id of ids)if(layers[id]&&!hasPaint(id)){delete layers[id];delete meta[id]}}
+function removeProduct(id){
+  touch(id);delete layers[id];delete meta[id];
+  if(id==='mascara')state.mascara=[0,0];if(id==='browgel')state.browgel=[0,0];if(id==='lashes')state.lashes=[-1,-1];if(id==='spray')state.spray=0;
+}
+const isUsed=id=>id==='mascara'?Math.max(...state.mascara)>.05:id==='browgel'?Math.max(...state.browgel)>.05:id==='lashes'?state.lashes.some(v=>v>=0):id==='spray'?state.spray>0:!!layers[id];
+
+/* ---------- Painting ---------- */
+const stamps={};
+function stamp(color,hard){const k=color+hard;if(stamps[k])return stamps[k];const c=mk(128,128),g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,rgba(color,1));q.addColorStop(hard,rgba(color,hard>.5?1:.55));q.addColorStop(1,rgba(color,0));g.fillStyle=q;g.fillRect(0,0,128,128);return stamps[k]=c}
+const radius=id=>P[id].r*$('size').value/100;
+const flow=()=>$('flow').value/100;
+const nearEye=(x,y,rx,ry)=>{for(const s of[0,1]){const cx=s?367:233;if(((x-cx)/rx)**2+((y-330)/ry)**2<1)return s}return -1};
+function dab(x,y,ang,dist){
+  if(erasing)return eraseAt(x,y);
+  const p=P[cur],id=cur,r=radius(id),pts=mirror?[[x,y,ang],[W-x,y,Math.PI-ang]]:[[x,y,ang]];
+  if(mirror&&Math.abs(x-300)<4)pts.length=1;
+  if(p.kind==='level'){ // mascara & brow gel build up
+    for(const [px,py] of pts){let s=-1;
+      if(id==='mascara')s=nearEye(px,py,52+r*.4,30+r*.6);else for(const k of[0,1])if(Math.abs(px-(k?369:231))<52+r&&Math.abs(py-287)<16+r)s=k;
+      if(s>=0){touch(id);state[id][s]=Math.min(1,state[id][s]+Math.max(dist,3)*.0022*(.4+flow()));meta[id]={shade:shadeIdx[id]};dirty=true}}
+    return;
+  }
+  touch(id);
+  const g=layer(id).getContext('2d'),c=p.shades[shadeIdx[id]].c;
+  if(!meta[id]||meta[id].shade!==shadeIdx[id])meta[id]={shade:shadeIdx[id],finish:finishSel[id]};
+  meta[id].finish=finishSel[id];
+  g.save();g.clip(CLIP[id]);
+  const hard=/gel|wing|kajal|liner/.test(id)?.75:['lipstick','balm','gloss','pomade'].includes(id)?.6:.25;
+  const a=/gel|wing|kajal|liner/.test(id)?.55+.45*flow():flow()*(id==='foundation'?.45:hard>.5?.6:.22);
+  for(const [px,py,an] of pts){
+    if(p.kind==='hair'){ // fine hair strokes
+      g.strokeStyle=rgba(c,.35+flow()*.6);g.lineCap='round';
+      for(let i=0;i<2;i++){const hx=px+(Math.random()-.5)*r*1.4,hy=py+(Math.random()-.5)*r*.9,dir=px<300?-1:1,len=6+Math.random()*5;
+        g.lineWidth=.8+Math.random()*.8;g.beginPath();g.moveTo(hx-dir*len*.4,hy+3);g.quadraticCurveTo(hx,hy-1,hx+dir*len*.6,hy-3);g.stroke()}
+    }else{
+      g.globalAlpha=a;g.drawImage(stamp(c,hard),px-r,py-r,r*2,r*2);
+      if(p.sparkle&&Math.random()<.13*p.sparkle){g.globalAlpha=.95;const sx=px+(Math.random()-.5)*r*1.7,sy=py+(Math.random()-.5)*r*1.3;g.fillStyle=Math.random()<.6?'#fffaf0':mix(c,'#ffffff',.5);g.beginPath();g.arc(sx,sy,.5+Math.random()*1.1,0,TAU);g.fill()}
+    }
+  }
+  g.restore();dirty=true;
+}
+function eraseAt(x,y){
+  const r=28*$('size').value/100,pts=mirror?[[x,y],[W-x,y]]:[[x,y]];
+  const ids=eraseAll?Object.keys(P):[cur];
+  for(const [px,py] of pts){
+    for(const id of ids){
+      if(layers[id]){touch(id);const g=layers[id].getContext('2d');g.save();g.globalCompositeOperation='destination-out';g.drawImage(stamp('#000000',.6),px-r,py-r,r*2,r*2);g.restore()}
+    }
+    const e=nearEye(px,py,52,32),b=Math.abs(py-287)<24?(Math.abs(px-231)<56?0:Math.abs(px-369)<56?1:-1):-1;
+    if(e>=0){if(ids.includes('mascara'))state.mascara[e]=Math.max(0,state.mascara[e]-.08);if(ids.includes('lashes'))state.lashes[e]=-1}
+    if(b>=0&&ids.includes('browgel'))state.browgel[b]=Math.max(0,state.browgel[b]-.08);
+    if(ids.includes('spray')&&inZone('spray',px,py))state.spray=Math.max(0,state.spray-.01);
+  }
+  dirty=true;
+}
+function tapAction(x,y){
+  if(P[cur].kind==='spray'){
+    touch('spray');state.spray=Math.min(1,state.spray+.5);dirty=true;snd.spray();setTimeout(snd.chime,250);
+    for(let i=0;i<170;i++)parts.push({x:300+(Math.random()-.5)*80,y:720,vx:(Math.random()-.5)*9,vy:-7-Math.random()*9,life:1,d:.008+Math.random()*.012,r:1+Math.random()*3,g:.1,c:i%5?'#ffffff':'#ffe3a8'});
+  }else{
+    const s=nearEye(x,y,62,44);if(s<0){toast('Tap on an eye');return}
+    touch('lashes');const v=state.lashes[s]===shadeIdx.lashes?-1:shadeIdx.lashes;
+    state.lashes[s]=v;if(mirror)state.lashes[1-s]=v;dirty=true;snd.snap();
+  }
+}
+
+/* ---------- Pointer ---------- */
+let pointer={x:300,y:300,over:false,down:false},last=null,pid=null,sparkleT=0;
+const pos=e=>{const r=fx.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+fx.addEventListener('pointerdown',e=>{
+  if(pid!==null||e.button>0)return;e.preventDefault();pid=e.pointerId;try{fx.setPointerCapture(pid)}catch(_){}
+  const p=pos(e);Object.assign(pointer,p,{down:true,over:true});audio();
+  if(compare){split=Math.min(1,Math.max(0,p.x/W));dirty=true;return}
+  begin();last=p;
+  if(!erasing&&(P[cur].kind==='spray'||P[cur].kind==='lash'))tapAction(p.x,p.y);
+  else{dab(p.x,p.y,0,6);snd.swish(cur)}
+});
+fx.addEventListener('pointermove',e=>{
+  if(pid!==null&&e.pointerId!==pid)return;
+  const p=pos(e);Object.assign(pointer,p,{over:true});
+  if(!pointer.down)return;
+  if(compare){split=Math.min(1,Math.max(0,p.x/W));dirty=true;return}
+  if(!erasing&&(P[cur].kind==='spray'||P[cur].kind==='lash'))return;
+  const dx=p.x-last.x,dy=p.y-last.y,d=Math.hypot(dx,dy);
+  const step=erasing?8:P[cur].kind==='hair'?4:Math.max(1,radius(cur)*.22);
+  if(d<step)return;
+  const n=Math.floor(d/step),ang=Math.atan2(dy,dx);
+  for(let i=1;i<=n;i++)dab(last.x+dx*i*step/d,last.y+dy*i*step/d,ang,step);
+  last={x:last.x+dx*n*step/d,y:last.y+dy*n*step/d};
+  if(erasing)noise(900,.08,.015);else{snd.swish(cur);if(cur==='highlighter'&&performance.now()-sparkleT>900){sparkleT=performance.now();snd.chime()}}
+});
+function end(e){
+  if(e.pointerId!==pid)return;pid=null;pointer.down=false;if(e.pointerType!=='mouse')pointer.over=false;
+  if(action){const ids=Object.keys(action.layers);if(erasing)prune(ids);
+    const changed=ids.some(id=>action.layers[id]||layers[id])||JSON.stringify(state)!==action.state;
+    if(changed)commit();else action=null}
+}
+fx.addEventListener('pointerup',end);fx.addEventListener('pointercancel',end);
+fx.addEventListener('pointerleave',()=>{if(!pointer.down)pointer.over=false});
+
+/* ---------- FX overlay: guides, cursor, particles ---------- */
+let parts=[],hoverProd=null,guideT=0;
+function drawTool(g,tool,color){ // tip sits at origin, handle goes down-right
+  g.save();g.rotate(-.65);g.lineJoin=g.lineCap='round';
+  const handle=(y,w,len,c='#b76e79')=>{const q=g.createLinearGradient(-w,0,w,0);q.addColorStop(0,c);q.addColorStop(.4,'#f6d5c8');q.addColorStop(1,c);g.fillStyle=q;g.beginPath();g.roundRect(-w,y,w*2,len,w);g.fill()};
+  const shape=(d,c)=>{g.fillStyle=c;g.strokeStyle='#ffffffcc';g.lineWidth=1.5;const p=path(d);g.fill(p);g.stroke(p)};
+  if(tool==='sponge'){shape('M0 -8 C10 -6 26 24 24 40 C22 62 -22 62 -24 40 C-26 24 -10 -6 0 -8Z','#ef9fae');shape('M-20 30 C-10 22 10 22 20 30 C12 0 4 -8 0 -8 C-4 -8 -12 0 -20 30Z',color)}
+  else if(tool==='fluffy'){handle(42,6,75);shape('M-7 46 C-30 22 -20 -8 0 -8 C20 -8 30 22 7 46Z','#6b4750');shape('M-19 12 C-18 -12 18 -12 19 12 C8 4 -8 4 -19 12Z',color)}
+  else if(tool==='angled'){handle(30,4.5,85);g.fillStyle='#ddd';g.fillRect(-7,22,14,14);shape('M-8 24 L-11 2 L12 -12 L8 24Z','#5a3b40');shape('M-11 2 L12 -12 L11 -3 L-10 9Z',color)}
+  else if(tool==='fine'){handle(24,3.5,90,'#3a2a30');shape('M-3 25 Q-4 10 0 0 Q4 10 3 25Z',color)}
+  else if(tool==='pencil'){handle(16,5,90);shape('M-5 18 L0 2 L5 18Z','#e7c6a4');shape('M-2.2 9 L0 0 L2.2 9Z',color)}
+  else if(tool==='doe'){handle(26,3,55,'#d8a18c');handle(70,11,42);shape('M-6 28 C-9 14 -9 -4 2 -6 C11 -6 8 14 6 28Z',color)}
+  else if(tool==='bullet'){handle(34,13,58,'#8e4c58');g.fillStyle='#e8b87c';g.fillRect(-11,24,22,16);shape('M-8 26 L-8 0 Q-6 -10 8 -2 L8 26Z',color)}
+  else if(tool==='spoolie'){handle(36,5,80,'#4a2f35');g.strokeStyle='#2a1a1d';g.lineWidth=2;g.beginPath();g.moveTo(0,38);g.lineTo(0,-6);g.stroke();for(let y=-4;y<30;y+=3){g.beginPath();g.moveTo(-7,y+2);g.lineTo(7,y-2);g.stroke()}}
+  else if(tool==='tweezer'){g.strokeStyle='#c59a7c';g.lineWidth=5;g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-14,45,0,85);g.quadraticCurveTo(14,45,2,0);g.stroke();g.strokeStyle='#1d1212';g.lineWidth=1.5;for(let x=-14;x<=14;x+=4){g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x,-8,x*1.5,-12);g.stroke()}}
+  else if(tool==='spray'){handle(20,18,66,'#e2a9b5');g.fillStyle='#d8a15e';g.fillRect(-8,6,16,16);g.fillRect(-13,0,19,9)}
+  else{g.fillStyle='#fff';g.strokeStyle='#8fb8d8';g.lineWidth=2;g.beginPath();g.arc(0,12,23,0,TAU);g.fill();g.stroke();g.setLineDash([3,4]);g.beginPath();g.arc(0,12,15,0,TAU);g.stroke()}
+  g.restore();
+}
+function drawFx(t){
+  const g=fg;g.setTransform(SC,0,0,SC,0,0);g.clearRect(0,0,W,H);
+  if(compare){
+    const x=split*W;g.fillStyle='#fff';g.fillRect(x-2,0,4,H);g.beginPath();g.arc(x,375,19,0,TAU);g.fill();
+    g.fillStyle='#8e4c58';g.font='bold 18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('◀▶',x,376);
+    g.font='bold 17px sans-serif';for(const [s,tx,vis] of[['Before',60,x>120],['After',540,x<480]])if(vis){g.fillStyle='#4a2f35b0';g.beginPath();g.roundRect(tx-42,704,84,30,15);g.fill();g.fillStyle='#fff';g.fillText(s,tx,720)}
+    return;
+  }
+  const gid=hoverProd||(erasing?null:cur);
+  if(guides&&gid&&(!pointer.down||hoverProd)&&(hoverProd||t-guideT<6000||pointer.over)){
+    g.save();g.setLineDash([7,6]);g.lineDashOffset=-t/60;const z=zonePath(gid);
+    const big=['foundation','primer','spray'].includes(gid);
+    g.fillStyle='#ffffff'+(big?'0c':'22');g.fill(z);g.lineWidth=3.5;g.strokeStyle='#ffffffd0';g.stroke(z);g.lineWidth=1.6;g.strokeStyle='#c2455f';g.stroke(z);g.restore();
+  }
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.98;p.life-=p.d;g.globalAlpha=Math.max(0,p.life)*.85;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r*(.5+.5*Math.abs(Math.sin(t/90+p.x))),0,TAU);g.fill()}
+  g.globalAlpha=1;parts=parts.filter(p=>p.life>0);
+  // twinkles on shimmer
+  if(Math.random()<.04&&(layers.highlighter||layers.sh_lid||state.spray)){const id=layers.highlighter?'highlighter':layers.sh_lid?'sh_lid':'spray';const z=ZONES[id][Math.random()*ZONES[id].length|0];parts.push({x:z.x+(Math.random()-.5)*z.rx,y:z.y+(Math.random()-.5)*z.ry,vx:0,vy:0,g:0,life:.8,d:.03,r:2,c:'#fff'})}
+  if(pointer.over){
+    const p=P[cur],c=erasing?'#fff':(p.shades[shadeIdx[cur]]?.c||'#fff');
+    g.save();g.translate(pointer.x,pointer.y);
+    if(p.kind==='paint'||erasing){const r=erasing?28*$('size').value/100:radius(cur);g.strokeStyle='#ffffffaa';g.lineWidth=1.2;g.beginPath();g.arc(0,0,r*.8,0,TAU);g.stroke()}
+    drawTool(g,erasing?'pad':p.tool,c);g.restore();
+  }
+}
+function loop(t){if(dirty)compose();drawFx(t);requestAnimationFrame(loop)}
+
+/* ---------- UI ---------- */
+function toast(m){const e=$('toast');e.textContent=m;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,1800)}
+function select(id){cur=id;cat=P[id].cat;erasing=false;guideT=performance.now();setCompare(false);updateUI();
+  const b=$('products').querySelector('.on');if(b)b.scrollIntoView({block:'nearest',inline:'nearest'})}
+function setCompare(v){if(compare===v)return;compare=v;split=.5;dirty=true;updateUI()}
+function updateUI(){
+  const p=P[cur];
+  $('tabs').innerHTML='';for(const [k,n] of CATS){const b=document.createElement('button');b.textContent=n;b.className=k===cat?'on':'';b.onclick=()=>{snd.snap();select(Object.values(P).find(q=>q.cat===k).id)};$('tabs').append(b)}
+  const box=$('products'),sx=box.scrollLeft;box.innerHTML='';
+  for(const q of Object.values(P).filter(q=>q.cat===cat)){const b=document.createElement('button');b.textContent=q.name;b.title=q.tip;b.dataset.id=q.id;b.className=(q.id===cur?'on ':'')+(isUsed(q.id)?'used':'');
+    b.onclick=()=>{snd.snap();select(q.id)};b.onpointerenter=e=>{if(e.pointerType==='mouse'){hoverProd=q.id;$('tip').textContent=q.tip}};b.onpointerleave=()=>{hoverProd=null;$('tip').textContent=P[cur].tip};box.append(b)}
+  box.scrollLeft=sx;
+  $('pname').textContent=p.name;$('tip').textContent=p.tip;
+  const sh=$('shades'),ssx=sh.scrollLeft;sh.innerHTML='';
+  p.shades.forEach((s,i)=>{const b=document.createElement('button');const lash=cur==='lashes';
+    b.title=s.n;b.setAttribute('aria-label',s.n);
+    if(lash){b.textContent=s.n;b.className=i===shadeIdx[cur]?'on':''}else{b.className='sw'+(i===shadeIdx[cur]?' on':'');b.style.setProperty('--c',s.c);b.style.background=s.c}
+    b.onclick=()=>{shadeIdx[cur]=i;erasing=false;snd.snap();updateUI();toast(s.n)};sh.append(b)});
+  sh.scrollLeft=ssx;
+  const fin=$('finish');fin.innerHTML='';for(const f of p.finishes||[]){const b=document.createElement('button');b.textContent=f;b.className=finishSel[cur]===f?'on':'';b.onclick=()=>{finishSel[cur]=f;snd.snap();if(layers[cur]){begin();meta[cur].finish=f;commit();dirty=true}updateUI()};fin.append(b)}
+  $('eraseBtn').classList.toggle('on',erasing);$('compareBtn').classList.toggle('on',compare);
+  $('scopeBtn').style.display=erasing?'':'none';$('scopeBtn').textContent=eraseAll?'Wipes: everything':'Wipes: this step';
+  $('mirrorBtn').classList.toggle('on',mirror);$('guideBtn').classList.toggle('on',guides);
+  $('soundBtn').textContent=soundOn?'🔊':'🔇';
+  $('undoBtn').disabled=!history.length;
+  $('coins').textContent='🪙 '+coins;
+  wrap.classList.toggle('paint',!compare);
+  $('finishBtn').style.display=mode==='client'?'':'none';
+  updateRequest();
+}
+
+/* ---------- Client challenge ---------- */
+const need=(label,ids,shades,finish)=>({label,ids,shades,finish});
+const CLIENTS=[
+ {name:'Maya',vibe:'Soft Glam',look:0,say:'wants Soft Glam: warm, romantic, polished.',reqs:[
+   need('Foundation',['foundation']),need('Concealer',['concealer']),need('Rose or peach blush',['blush'],['Rose','Peach']),need('Champagne / rose gold glow',['highlighter'],['Champagne','Rose Gold']),need('Defined brows',['pencil','browgel']),
+   need('Neutral crease',['sh_trans'],['Sand','Mocha','Rose Taupe']),need('Champagne / rose gold lid',['sh_lid'],['Champagne','Rose Gold']),need('Mascara',['mascara']),need('Wispy lashes',['lashes'],['Natural Wispy']),need('Nude rose or mauve lips',['lipstick'],['Nude Rose','Mauve'])]},
+ {name:'Jade',vibe:'Bold Night Out',look:1,say:'wants Bold Night Out: sculpted, smoky, fearless.',reqs:[
+   need('Foundation',['foundation']),need('Contour',['contour']),need('Highlighter',['highlighter']),need('Bold brows (pomade)',['pomade']),need('Plum, chocolate or smoky depth',['sh_crease'],['Plum','Chocolate','Smoky']),
+   need('Metallic lid',['sh_lid'],['Gold','Silver','Violet']),need('Black winged liner',['wing'],['Black']),need('Cat-eye or dramatic lashes',['lashes'],['Cat-Eye','Dramatic Volume']),need('Lip liner',['liner'],['Classic Red','Berry','Wine']),need('Red, berry or wine lips',['lipstick'],['Classic Red','Berry','Wine'])]},
+ {name:'Lina',vibe:'Natural Dewy Look',look:2,say:'wants a Natural Dewy Look: fresh, glowy, barely there.',reqs:[
+   need('Primer',['primer']),need('Dewy foundation',['foundation'],null,'Dewy'),need('Concealer',['concealer']),need('Peach or rose blush',['blush'],['Peach','Rose']),need('Highlighter',['highlighter'],['Champagne','Pearl','Rose Gold']),
+   need('Brow gel',['browgel']),need('Mascara',['mascara']),need('Lip balm',['balm']),need('Clear, peach or pink gloss',['gloss'],['Clear','Peach','Pink']),need('Setting spray',['spray'])]}
+];
+// skin-matched shade for concealer / foundation
+const COVER={powder:.3,primer:.3,foundation:.55,concealer:.2,contour:.2,blush:.3,bronzer:.2,highlighter:.18,lipstick:.55,gloss:.4,balm:.3,liner:.05,wing:.08,gel:.1,kajal:.1,pencil:.04,pomade:.12,sh_trans:.18,sh_crease:.2,sh_lid:.25,sh_inner:.2,corrector:.2,eyeprimer:.25};
+function measure(id){ // coverage of target zone + placement accuracy, each 0..1
+  if(id==='mascara'||id==='browgel'){return{present:Math.min(1,(state[id][0]+state[id][1])/1.2),acc:1}}
+  if(id==='lashes')return{present:state.lashes.filter(v=>v>=0).length/2,acc:1};
+  if(id==='spray')return{present:state.spray?1:0,acc:1};
+  if(!layers[id])return{present:0,acc:0};
+  const d=layers[id].getContext('2d').getImageData(0,0,W,H).data;let zone=0,hit=0,all=0,good=0;
+  for(let y=100;y<620;y+=3)for(let x=120;x<480;x+=3){
+    const painted=d[(y*W+x)*4+3]>25,z=inZone(id,x,y);if(z){zone++;if(painted)hit++}
+    if(painted){all++;if(inZone(id,x,y,1.35))good++}}
+  return{present:Math.min(1,hit/zone/(COVER[id]||.25)),acc:all?good/all:0};
+}
+const shadeName=id=>{if(id==='lashes'){const v=state.lashes.find(v=>v>=0);return v>=0?P.lashes.shades[v].n:''}return P[id].shades[meta[id]?.shade??0]?.n};
+function judge(req){
+  let best={score:0,note:'missing',present:0};
+  for(const id of req.ids){const m=measure(id);if(m.present<=0)continue;
+    const okShade=!req.shades||req.shades.includes(shadeName(id)),okFin=!req.finish||meta[id]?.finish===req.finish;
+    const score=m.present*(.45+.2*m.acc+.35*(okShade&&okFin?1:0));
+    if(score>best.score)best={score,present:m.present,note:!okShade?'different shade':!okFin?'wrong finish':m.present<.7?'needs more':m.acc<.7?'outside the zone':'perfect'}}
+  return best;
+}
+let reqTimer;
+function updateRequest(){
+  const box=$('request');box.style.display=mode==='client'?'block':'none';if(mode!=='client')return;
+  $('clientName').textContent=client.name;$('clientSay').textContent=client.say;
+  const list=$('reqList'),sx=list.scrollLeft;list.innerHTML='';
+  for(const r of client.reqs){const s=document.createElement('span'),done=judge(r).score>.75;s.className=done?'done':'';s.textContent=(done?'✓ ':'')+r.label;s.onclick=()=>{select(r.ids[0]);const i=P[cur].shades.findIndex(q=>r.shades?.includes(q.n));if(i>=0)shadeIdx[cur]=i;if(r.finish)finishSel[cur]=r.finish;updateUI()};list.append(s)}
+  list.scrollLeft=sx;
+}
+function finish(){
+  const res=client.reqs.map(r=>({r,...judge(r)}));
+  const wanted=new Set(client.reqs.flatMap(r=>r.ids));
+  const extras=['contour','bronzer','blush','wing','gel','kajal','sh_crease','sh_lid','lashes','lipstick','pomade'].filter(id=>!wanted.has(id)&&isUsed(id));
+  const pct=Math.max(0,Math.round(res.reduce((a,b)=>a+b.score,0)/res.length*100-extras.length*3));
+  const stars=pct>=88?5:pct>=74?4:pct>=58?3:pct>=38?2:pct>=15?1:0;
+  const earned=stars*20+Math.round(pct/2);
+  // only the improvement over an earlier score pays out
+  const paid=Math.max(0,earned-(client.paid||0));client.paid=Math.max(earned,client.paid||0);coins+=paid;store.set('glamCoins',coins);
+  $('resTitle').textContent=stars>=4?client.name+' loves it!':stars>=2?client.name+' likes it':client.name+' expected more';
+  $('stars').textContent='★'.repeat(stars)+'☆'.repeat(5-stars);
+  $('resText').textContent=`${client.vibe}: ${pct}% match · +${paid} coins`;
+  const b=$('breakdown');b.innerHTML='';
+  const row=(a,c)=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');x.textContent=a;y.textContent=c;d.append(x,y);b.append(d)};
+  for(const r of res)row(r.r.label,(r.note==='perfect'?'✓ ':'')+r.note);
+  if(extras.length)row('Not requested: '+extras.map(i=>P[i].name).join(', '),'-'+extras.length*3+'%');
+  $('result').classList.add('show');updateUI();
+  if(stars>0){snd.fanfare();confetti(stars*45)}
+}
+const cf=$('confetti'),cg=cf.getContext('2d');let conf=[],confRun=false;
+function confetti(n){
+  cf.width=innerWidth;cf.height=innerHeight;
+  for(let i=0;i<n;i++)conf.push({x:Math.random()*cf.width,y:-20-Math.random()*cf.height*.6,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,a:Math.random()*TAU,s:5+Math.random()*8,c:['#e8a94f','#d9798b','#f3c0ae','#c9b3df','#fff1b8'][i%5]});
+  if(confRun)return;confRun=true;
+  (function step(){cg.clearRect(0,0,cf.width,cf.height);for(const p of conf){p.x+=p.vx+Math.sin(p.a)*.8;p.y+=p.vy;p.a+=.05;cg.save();cg.translate(p.x,p.y);cg.rotate(p.a);cg.fillStyle=p.c;cg.beginPath();for(let k=0;k<10;k++){const r=k%2?p.s*.45:p.s,t=k*Math.PI/5;cg.lineTo(Math.cos(t)*r,Math.sin(t)*r)}cg.fill();cg.restore()}
+    conf=conf.filter(p=>p.y<cf.height+20);if(conf.length)requestAnimationFrame(step);else{confRun=false;cg.clearRect(0,0,cf.width,cf.height)}})();
+}
+
+/* ---------- Game flow ---------- */
+function clearAll(){layers={};meta={};state={mascara:[0,0],browgel:[0,0],lashes:[-1,-1],spray:0};history=[];parts=[];conf=[];action=null;erasing=false;compare=false;dirty=true}
+function start(m,c){
+  mode=m;client=c?{...c,paid:0}:null;clearAll();look=CLIENT_SKINS[c?c.look:0];buildBase();
+  shadeIdx.foundation=c?[1,3,0][c.look]:1;shadeIdx.concealer=c?[1,2,0][c.look]:1;
+  for(const o of document.querySelectorAll('.overlay'))o.classList.remove('show');
+  select(c?c.reqs[0].ids[0]:'foundation');fit();
+  if(c)toast('Tap a request to jump to it');
+}
+function save(){
+  const c=mk(1200,1500),g=c.getContext('2d');g.scale(2,2);render(g,false);
+  g.font='italic 28px Georgia,serif';g.textAlign='right';g.fillStyle='#8e4c58';g.fillText('Glam Studio',582,734);
+  c.toBlob(b=>{if(!b){toast('Could not create the image');return}const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='glam-studio-look.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Look saved')},'image/png');
+  snd.snap();
+}
+let pickedClients=false;
+function openClients(){
+  const box=$('clientChoices');box.innerHTML='';
+  for(const c of CLIENTS){const b=document.createElement('button');b.innerHTML=`<b>${c.vibe}</b><small>${c.name}</small>`;b.onclick=()=>{snd.snap();start('client',c)};box.append(b)}
+  for(const o of document.querySelectorAll('.overlay'))o.classList.remove('show');$('clients').classList.add('show');
+}
+$('freeBtn').onclick=()=>{snd.snap();start('free')};
+$('challengeBtn').onclick=()=>{snd.snap();openClients()};
+$('home').onclick=()=>{for(const o of document.querySelectorAll('.overlay'))o.classList.remove('show');$('menu').classList.add('show')};
+$('nextBtn').onclick=openClients;
+$('keepBtn').onclick=()=>$('result').classList.remove('show');
+$('finishBtn').onclick=finish;
+$('saveBtn').onclick=$('resSave').onclick=save;
+$('undoBtn').onclick=undo;
+$('eraseBtn').onclick=()=>{setCompare(false);erasing=!erasing;snd.snap();updateUI()};
+$('scopeBtn').onclick=()=>{eraseAll=!eraseAll;snd.snap();updateUI()};
+$('clearBtn').onclick=()=>{if(!isUsed(cur)){toast('Nothing to clear for '+P[cur].name);return}begin();removeProduct(cur);commit();dirty=true;snd.snap()};
+$('resetBtn').onclick=()=>{const used=Object.keys(P).filter(isUsed);if(!used.length){toast('Already a fresh face');return}begin();used.forEach(removeProduct);commit();setCompare(false);dirty=true;snd.snap();toast('Fresh face. Undo brings it back')};
+$('compareBtn').onclick=()=>{erasing=false;setCompare(!compare);snd.snap();if(compare)toast('Drag across the face')};
+$('mirrorBtn').onclick=()=>{mirror=!mirror;snd.snap();updateUI()};
+$('guideBtn').onclick=()=>{guides=!guides;guideT=performance.now();snd.snap();updateUI()};
+$('soundBtn').onclick=()=>{soundOn=!soundOn;updateUI();snd.snap()};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(!pointer.down)undo()}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+buildBase();updateUI();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
